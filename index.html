@@ -2285,8 +2285,10 @@ function drawBubbles(x, ox, oy) {
 }
 
 // ===================== HUD =====================
+let handR = store.get('hand', 'r') !== 'l';
 function hudLayout() {
-  return { skill: { x: vw - 30, y: vh - 34, r: 19 }, ult: { x: vw - 30, y: vh - 82, r: 14 }, dash: { x: vw - 72, y: vh - 24, r: 13 }, pause: { x: vw - 13, y: 13, r: 10 }, tac: { x: 4, y: 94, w: 22, h: 20 } };
+  const bx = s => handR ? s : vw - s;
+  return { skill: { x: bx(30), y: vh - 34, r: 19 }, ult: { x: bx(30), y: vh - 82, r: 14 }, dash: { x: bx(72), y: vh - 24, r: 13 }, pause: { x: vw - 13, y: 13, r: 10 }, tac: { x: 4, y: 94, w: 22, h: 20 } };
 }
 function headIcon(x, h, X, Y, sz = 1) { x.drawImage(h.h.spr.fr[0].n, 0, 5, 18, 12, X, Y, 18 * sz, 12 * sz); }
 function objective() {
@@ -2358,7 +2360,7 @@ function drawHUD(x, interactive = true) {
     let dx = j.x - j.bx, dy = j.y - j.by; const l = Math.hypot(dx, dy); if (l > 20) { dx = dx / l * 20; dy = dy / l * 20; }
     pcircle(x, j.bx + dx, j.by + dy, 9, C.ink); pcircle(x, j.bx + dx, j.by + dy, 8, C.fog); pcircle(x, j.bx + dx - 1, j.by + dy - 1, 5, C.white);
   } else if (touchMode && G.si === 0 && G.time < 40) {
-    x.globalAlpha = 0.25 + 0.1 * Math.sin(G.time * 3); pring(x, 44, vh - 46, 22, C.white); pcircle(x, 44, vh - 46, 8, C.white); x.globalAlpha = 1;
+    x.globalAlpha = 0.25 + 0.1 * Math.sin(G.time * 3); const jx = handR ? vw - 48 : 44; pring(x, jx, vh - 46, 22, C.white); pcircle(x, jx, vh - 46, 8, C.white); x.globalAlpha = 1;
   }
 }
 function drawOverlayTexts(x) {
@@ -2378,7 +2380,7 @@ function drawOverlayTexts(x) {
   }
   if (G.tut > 0 && !G.banner) {
     const a = Math.min(1, G.tut), y0 = Math.round(vh * 0.6);
-    const lines = touchMode ? ['Чапда бармоқни юргиз - юриш', 'Ҳужум ўзи бўлади', 'Йиқилган дўст ёнида тур - тургизасан'] : ['WASD - юриш, SPACE - сакраш', 'Q - маҳорат, E - супер сеҳр', 'Йиқилган дўст ёнида тур - тургизасан'];
+    const lines = touchMode ? [(handR ? 'Ўнгда' : 'Чапда') + ' бармоқни юргиз - юриш', 'Ҳужум ўзи бўлади', 'Йиқилган дўст ёнида тур - тургизасан'] : ['WASD - юриш, SPACE - сакраш', 'Q - маҳорат, E - супер сеҳр', 'Йиқилган дўст ёнида тур - тургизасан'];
     x.globalAlpha = a;
     lines.forEach((l, i) => { const w = tw(l) + 8; x.globalAlpha = a * 0.6; x.fillStyle = C.ink; x.fillRect(Math.round(vw / 2 - w / 2), y0 + i * 11 - 2, w, 11); x.globalAlpha = a; txt(x, l, vw / 2, y0 + i * 11, { al: 1, c: i === 2 ? C.lime : C.white }); });
     x.globalAlpha = 1;
@@ -2668,6 +2670,7 @@ function drawPause(x) {
   const bw = Math.min(210, vw - 30), bx = (vw - bw) / 2; let y = y0 + 34;
   btn(x, bx, y, bw, 24, 'Давом этиш', resume, { st: 'main', sc: 2 }); y += 30;
   btn(x, bx, y, bw, 20, 'Режа: ' + TACTICS[G.tactic].name, cycleTactic); y += 25;
+  btn(x, bx, y, bw, 20, 'Жойстик: ' + (handR ? 'ўнгда' : 'чапда'), () => { handR = !handR; store.set('hand', handR ? 'r' : 'l'); }); y += 25;
   btn(x, bx, y, bw, 20, 'Овоз: ' + (AU.sfx ? 'бор' : 'йўқ'), () => { AU.sfx = !AU.sfx; store.set('sfx', AU.sfx); }); y += 25;
   btn(x, bx, y, bw, 20, 'Мусиқа: ' + (AU.mus ? 'бор' : 'йўқ'), () => { AU.mus = !AU.mus; store.set('mus', AU.mus); }); y += 25;
   btn(x, bx, y, bw, 20, 'Харитага чиқиш', () => { state = 'map'; G = null; music('title'); }, { st: 'warm' }); y += 30;
@@ -2774,7 +2777,7 @@ cv.addEventListener('pointerdown', e => {
     if (d2(x, y, L.skill.x, L.skill.y) < (L.skill.r + 8) ** 2) { IN.skill = true; return; }
     if (d2(x, y, L.ult.x, L.ult.y) < (L.ult.r + 7) ** 2) { IN.ult = true; return; }
     if (d2(x, y, L.dash.x, L.dash.y) < (L.dash.r + 7) ** 2) { IN.dash = true; return; }
-    if (!IN.joy && (x < vw * 0.62 || y < vh - 110)) IN.joy = { id: e.pointerId, bx: x, by: y, x, y };
+    if (!IN.joy && ((handR ? x > vw * 0.38 : x < vw * 0.62) || y < vh - 110)) IN.joy = { id: e.pointerId, bx: x, by: y, x, y };
     return;
   }
   if (state === 'lvl' && lvlT < 0.35) return;
